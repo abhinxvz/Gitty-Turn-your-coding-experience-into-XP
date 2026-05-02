@@ -1,0 +1,187 @@
+import * as vscode from 'vscode';
+import { TrackingService } from '../services/TrackingService';
+
+export class SessionController {
+    private sessionTimer: NodeJS.Timeout | null = null;
+
+    constructor(
+        private context: vscode.ExtensionContext,
+        private trackingService: TrackingService
+    ) {}
+
+    startSession() {
+        if (this.trackingService.isTracking()) {
+            vscode.window.showWarningMessage('A session is already active!');
+            return;
+        }
+
+        this.trackingService.startTracking();
+
+        // Update session display every minute
+        this.sessionTimer = setInterval(() => {
+            this.updateSessionDisplay();
+        }, 60000);
+
+        vscode.window.showInformationMessage('🎮 Gitty session started! Happy coding!');
+    }
+
+    private updateSessionDisplay() {
+        // This could update a status bar or webview with live session data
+        const metrics = this.trackingService.getSessionMetrics();
+        const stats = this.trackingService.getCurrentStats();
+        
+        // Update status bar with current session info
+        const activeTime = this.trackingService.formatTime(stats.activeTime * 1000);
+        vscode.window.setStatusBarMessage(`🎮 Session: ${activeTime} | ${stats.xp} XP`, 5000);
+    }
+
+    async endSession() {
+        if (!this.trackingService.isTracking()) {
+            vscode.window.showWarningMessage('No active session to end!');
+            return;
+        }
+
+        if (this.sessionTimer) {
+            clearInterval(this.sessionTimer);
+            this.sessionTimer = null;
+        }
+
+        // Show session summary before stopping
+        await this.showSessionSummary();
+
+        // Save session to history
+        await this.saveSessionHistory();
+
+        this.trackingService.stopTracking();
+    }
+
+    async viewSessionSummary() {
+        if (!this.trackingService.isTracking()) {
+            vscode.window.showInformationMessage('No active session. Start a session to track your progress!');
+            return;
+        }
+
+        await this.showSessionSummary();
+    }
+
+    private async showSessionSummary() {
+        const summary = this.trackingService.getSessionSummary();
+        
+        const panel = vscode.window.createWebviewPanel(
+            'gittySessionSummary',
+            'Session Summary',
+            vscode.ViewColumn.One,
+            { enableScripts: true }
+        );
+
+        panel.webview.html = this.getSessionSummaryHTML(summary);
+    }
+
+    private getSessionSummaryHTML(summary: string): string {
+        // Convert markdown-style summary to HTML
+        const htmlContent = summary
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>')
+            .replace(/📊|⏱️|🎯|❌|⚡|🔄|📝|🏆|📈/g, '<span class="emoji">$&</span>');
+
+        return `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <style>
+                    body {
+                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+                        padding: 20px;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        margin: 0;
+                        line-height: 1.6;
+                    }
+                    .container {
+                        max-width: 800px;
+                        margin: 0 auto;
+                        background: rgba(255, 255, 255, 0.1);
+                        backdrop-filter: blur(10px);
+                        border-radius: 20px;
+                        padding: 30px;
+                        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+                    }
+                    .emoji {
+                        font-size: 1.2em;
+                        margin-right: 8px;
+                    }
+                    .content {
+                        font-size: 1.1em;
+                        white-space: pre-line;
+                    }
+                    strong {
+                        color: #fbbf24;
+                        font-weight: 600;
+                    }
+                    .footer {
+                        text-align: center;
+                        margin-top: 30px;
+                        opacity: 0.8;
+                        border-top: 1px solid rgba(255, 255, 255, 0.2);
+                        padding-top: 20px;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="content">
+                        ${htmlContent}
+                    </div>
+                    <div class="footer">
+                        <p>Keep up the great work! 🚀</p>
+                        <p style="font-size: 0.9em; opacity: 0.7;">
+                            Generated by Gitty Extension
+                        </p>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `;
+    }
+
+    private async saveSessionHistory() {
+        const metrics = this.trackingService.getSessionMetrics();
+        const stats = this.trackingService.getCurrentStats();
+        
+        const sessionData = {
+            timestamp: Date.now(),
+            duration: metrics.totalActiveTime,
+            stats: stats,
+            metrics: {
+                peakFocusDuration: metrics.peakFocusDuration,
+                errorsFaced: metrics.errorsFaced,
+                errorsFixed: metrics.errorsFixed,
+                fastestFixTime: metrics.fastestFixTime,
+                longestStuckTime: metrics.longestStuckTime,
+                mostEditedFile: metrics.mostEditedFile,
+                productivityScore: metrics.productivityScore
+            }
+        };
+
+        const history = this.context.globalState.get<any[]>('sessionHistory', []);
+        history.push(sessionData);
+
+        // Keep only last 30 sessions
+        if (history.length > 30) {
+            history.shift();
+        }
+
+        await this.context.globalState.update('sessionHistory', history);
+    }
+
+    async getSessionHistory(): Promise<any[]> {
+        return this.context.globalState.get<any[]>('sessionHistory', []);
+    }
+
+    async clearSessionHistory(): Promise<void> {
+        await this.context.globalState.update('sessionHistory', []);
+        vscode.window.showInformationMessage('Session history cleared!');
+    }
+}

@@ -1,0 +1,179 @@
+{
+  "name": "gitty",
+  "displayName": "Gitty - Code XP Tracker",
+  "description": "Track your coding activity and earn XP",
+  "version": "0.0.1",
+  "publisher": "gitty",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitty.startTracking",
+        "title": "Gitty: Start Tracking",
+        "icon": "$(play)"
+      },
+      {
+        "command": "gitty.stopTracking",
+        "title": "Gitty: Stop Tracking",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "gitty.pauseTracking",
+        "title": "Gitty: Pause Tracking",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "gitty.showStats",
+        "title": "Gitty: Show Stats",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "gitty.openDashboard",
+        "title": "Gitty: Open Dashboard",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "gitty.showQuickMenu",
+        "title": "Gitty: Quick Menu",
+        "icon": "$(menu)"
+      },
+      {
+        "command": "gitty.joinBattle",
+        "title": "Gitty: Join Battle",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "gitty.createBattle",
+        "title": "Gitty: Create Battle"
+      },
+      {
+        "command": "gitty.viewActiveBattles",
+        "title": "Gitty: View Active Battles"
+      },
+      {
+        "command": "gitty.startSession",
+        "title": "Gitty: Start Session"
+      },
+      {
+        "command": "gitty.endSession",
+        "title": "Gitty: End Session"
+      },
+      {
+        "command": "gitty.viewSessionSummary",
+        "title": "Gitty: View Session Summary",
+        "icon": "$(clock)"
+      },
+      {
+        "command": "gitty.viewSessionHistory",
+        "title": "Gitty: View Session History",
+        "icon": "$(history)"
+      },
+      {
+        "command": "gitty.clearSessionHistory",
+        "title": "Gitty: Clear Session History"
+      },
+      {
+        "command": "gitty.viewAchievements",
+        "title": "Gitty: View Achievements",
+        "icon": "$(trophy)"
+      },
+      {
+        "command": "gitty.checkStreak",
+        "title": "Gitty: Check Streak",
+        "icon": "$(flame)"
+      },
+      {
+        "command": "gitty.configure",
+        "title": "Gitty: Settings",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "gitty.login",
+        "title": "Gitty: Login",
+        "icon": "$(person)"
+      },
+      {
+        "command": "gitty.logout",
+        "title": "Gitty: Logout",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "gitty.register",
+        "title": "Gitty: Register",
+        "icon": "$(account)"
+      },
+      {
+        "command": "gitty.checkAuth",
+        "title": "Gitty: Check Auth Status"
+      },
+      {
+        "command": "gitty.checkConnection",
+        "title": "Gitty: Check API Connection",
+        "icon": "$(pulse)"
+      }
+    ],
+    "configuration": {
+      "title": "Gitty",
+      "properties": {
+        "gitty.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:3001/api",
+          "description": "Backend API URL"
+        },
+        "gitty.dashboardUrl": {
+          "type": "string",
+          "default": "http://localhost:3000",
+          "description": "Frontend dashboard URL"
+        },
+        "gitty.token": {
+          "type": "string",
+          "default": "",
+          "description": "Authentication token"
+        },
+        "gitty.autoStartTracking": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start tracking when VS Code opens"
+        },
+        "gitty.idleTimeout": {
+          "type": "number",
+          "default": 120,
+          "description": "Idle timeout in seconds (default: 120)"
+        },
+        "gitty.showNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show XP gain notifications"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.x",
+    "@types/vscode": "^1.80.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.40.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "socket.io-client": "^4.7.0"
+  }
+}
