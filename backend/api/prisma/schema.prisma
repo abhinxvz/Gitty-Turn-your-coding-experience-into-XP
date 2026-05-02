@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  extensions = [pgcrypto]
+}
+
+model User {
+  id         String     @id @default(cuid())
+  username   String     @unique
+  email      String     @unique
+  password   String
+  totalXP    Int        @default(0)
+  level      Int        @default(1)
+  streak     Int        @default(0)
+  lastActive DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+  
+  activities Activity[]
+  sessions   Session[]
+  battlesAsParticipant BattleParticipant[]
+  battlesWon Battle[]   @relation("BattleWinner")
+  
+  @@map("users")
+}
+
+model Activity {
+  id           String   @id @default(cuid())
+  userId       String
+  sessionId    String?
+  timestamp    DateTime @default(now())
+  duration     Int
+  linesAdded   Int      @default(0)
+  linesDeleted Int      @default(0)
+  language     String
+  fileName     String
+  xpEarned     Int
+  
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([sessionId])
+  @@index([timestamp])
+  @@map("activities")
+}
+
+model Session {
+  id                    String   @id @default(cuid())
+  userId                String
+  startTime             DateTime @default(now())
+  endTime               DateTime?
+  totalActiveTime       Int      @default(0)
+  idleTime              Int      @default(0)
+  peakFocusStart        DateTime?
+  peakFocusEnd          DateTime?
+  peakFocusDuration     Int      @default(0)
+  errorsFaced           Int      @default(0)
+  errorsFixed           Int      @default(0)
+  fastestFixTime        Int?
+  longestStuckTime      Int      @default(0)
+  mostEditedFile        String?
+  mostEditedFileCount   Int      @default(0)
+  productivityScore     Int      @default(0)
+  totalXpEarned         Int      @default(0)
+  totalLinesAdded       Int      @default(0)
+  totalLinesDeleted     Int      @default(0)
+  filesEditedCount      Int      @default(0)
+  
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities Activity[]
+  
+  @@index([userId])
+  @@index([startTime])
+  @@map("sessions")
+}
+
+model Battle {
+  id        String   @id @default(cuid())
+  startTime DateTime @default(now())
+  endTime   DateTime
+  status    BattleStatus @default(PENDING)
+  winnerId  String?
+  questions Json?    @default("[]")
+  
+  winner       User?   @relation("BattleWinner", fields: [winnerId], references: [id])
+  participants BattleParticipant[]
+  scores       BattleScore[]
+  
+  @@index([status])
+  @@index([startTime])
+  @@map("battles")
+}
+
+model BattleParticipant {
+  id       String @id @default(cuid())
+  battleId String
+  userId   String
+  
+  battle Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([battleId, userId])
+  @@index([battleId])
+  @@index([userId])
+  @@map("battle_participants")
+}
+
+model BattleScore {
+  id       String @id @default(cuid())
+  battleId String
+  userId   String
+  score    Int    @default(0)
+  
+  battle Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  
+  @@unique([battleId, userId])
+  @@index([battleId])
+  @@map("battle_scores")
+}
+
+enum BattleStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+}
